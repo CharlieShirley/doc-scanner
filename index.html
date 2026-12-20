@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>文件掃描</title>
-<meta name="claude:search" content="在手機瀏覽器裡使用的文件掃描工具：拍照或選一張相片，自動偵測文件或證件的四個角，可手動拖動角落微調，再用透視校正把文件拉正成標準長方形並裁掉背景。黑白介面、白色邊框把手與放大鏡，可選證件卡、A4、名片比例，以及增強、灰階、文件黑白效果。類似掃描 App 的梯形校正、文件裁切功能。">
+<meta name="claude:search" content="在手機瀏覽器裡使用的文件掃描工具：拍照或選一張相片，自動偵測文件或證件的四個角，可手動拖動角落微調，再用透視校正把文件拉正成標準長方形並裁掉背景。黑白、藍色、粉紅三種配色可選的深色介面，邊框把手與放大鏡，可選證件卡、A4、名片比例，以及增強、灰階、文件黑白效果。類似掃描 App 的梯形校正、文件裁切功能。">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="文件掃描">
+<script>try{const k=localStorage.getItem('docscan-skin');if(k==='blue'||k==='pink')document.documentElement.dataset.skin=k}catch(e){}</script>
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
@@ -17,14 +18,21 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300&family=Inter:wght@400;500;600&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#000;--deep:#121212;--panel:#1c1c1c;--line:#3a3a3a;--ink:#fff;--mute:#a6a6a6;--acc:#fff;--soft:#fff;
-  --claude-color:#fff;--claude-background:#1c1c1c;--claude-radius:12px;--claude-font-family:Inter,"PingFang TC",sans-serif}
+:root{color-scheme:dark;--bg:#000;--deep:#121212;--panel:#1c1c1c;--line:#3a3a3a;--ink:#fff;--mute:#a6a6a6;--acc:#fff;--soft:#fff;--on:#000;--onsoft:#000;--dim:rgba(0,0,0,.6);--hfill:rgba(0,0,0,.65);
+  --claude-color:#fff;--claude-background:var(--panel);--claude-radius:12px;--claude-font-family:Inter,"PingFang TC",sans-serif}
 *{box-sizing:border-box;min-width:0}
 html{height:100%}
 body{min-height:100%;margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;
   padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
-header{display:flex;align-items:flex-end;gap:16px;padding:16px max(16px,4vw) 4px}
-header div{flex:1}
+:root[data-skin=blue]{--bg:#0a1a33;--deep:#06122a;--panel:#12284a;--line:#24467a;--mute:#b9cbe6;--acc:#4ea8ff;--soft:#2f6bc4;--on:#04142b;--onsoft:#fff;--dim:rgba(4,12,28,.6);--hfill:rgba(6,18,42,.72)}
+:root[data-skin=pink]{--bg:#1a0f1f;--deep:#120a16;--panel:#24162b;--line:#3d2b49;--mute:#cdbfda;--acc:#ff8fa3;--soft:#8f7aa8;--on:#1a0f1f;--onsoft:#fff;--dim:rgba(18,8,22,.6);--hfill:rgba(26,15,31,.72)}
+header{padding:16px max(16px,4vw) 4px}
+.top{display:flex;align-items:center;gap:8px}
+.top h1{flex:1}
+#skins{display:flex;gap:2px;margin-inline-end:-8px}
+#skins button{width:44px;height:44px;min-height:44px;padding:0;border:0;background:none;border-radius:50%;display:grid;place-items:center}
+#skins i{width:26px;height:26px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 6px var(--r),0 0 0 1px var(--line)}
+#skins button[aria-checked=true] i{box-shadow:inset 0 0 0 6px var(--r),0 0 0 2px var(--ink)}
 h1{margin:0;font:300 clamp(32px,6vw,46px)/1.05 "Inter Tight","PingFang TC","Noto Sans TC",sans-serif;letter-spacing:.04em}
 header p{margin:6px 0 0;color:var(--mute);font-size:15px}
 main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);gap:20px;padding:12px max(16px,4vw) 16px}
@@ -41,12 +49,12 @@ button{font:500 16px/1 Inter,"PingFang TC",sans-serif;min-height:44px;padding:0 
 button:hover{border-color:var(--acc)}
 button:disabled{opacity:.4;cursor:default}
 button:focus-visible,#view:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.pri{background:var(--acc);border-color:var(--acc);color:#000;font-weight:600}
+.pri{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:600}
 .pri:hover{border-color:#fff}
 .out{border-color:var(--acc);color:var(--acc)}
 .lab{color:var(--mute);font-size:14px;min-width:3.2em}
 .chips button{min-height:40px;padding:0 14px;border-radius:999px;font-size:15px}
-.chips button[aria-pressed=true]{background:var(--soft);border-color:var(--soft);color:#000}
+.chips button[aria-pressed=true]{background:var(--soft);border-color:var(--soft);color:var(--onsoft)}
 .small{margin:0;color:var(--mute);font-size:14px}
 #note{color:var(--acc)}
 #pick{display:inline-flex;align-items:center;gap:8px}
@@ -68,11 +76,16 @@ button:focus-visible,#view:focus-visible{outline:2px solid var(--acc);outline-of
 </head>
 <body>
 <header>
-  <div>
+  <div class="top">
     <h1>文件掃描</h1>
-    <p>拍照或選一張相片，自動找出文件邊緣、裁掉背景，再拉正成長方形。</p>
+    <div id="skins" role="radiogroup" aria-label="配色">
+      <button type="button" role="radio" data-s="bw" aria-label="黑白" title="黑白"><i style="--c:#fff;--r:#000"></i></button>
+      <button type="button" role="radio" data-s="blue" aria-label="藍色" title="藍色"><i style="--c:#4ea8ff;--r:#0a1a33"></i></button>
+      <button type="button" role="radio" data-s="pink" aria-label="粉紅" title="粉紅"><i style="--c:#ff8fa3;--r:#1a0f1f"></i></button>
+    </div>
+    <claude-share></claude-share>
   </div>
-  <claude-share></claude-share>
+  <p>拍照或選一張相片，自動找出文件邊緣、裁掉背景，再拉正成長方形。</p>
 </header>
 
 <main id="app" data-view="edit">
@@ -85,7 +98,7 @@ button:focus-visible,#view:focus-visible{outline:2px solid var(--acc);outline-of
     <div id="stage"><canvas id="view" tabindex="0" aria-label="文件邊框：拖動四個角對齊文件邊緣"></canvas><canvas id="loupe" aria-hidden="true"></canvas>
       <div id="empty" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.4-2h5.8l1.4 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.5"/></svg><p>拍一張文件，或從相簿選一張相片</p><button id="pick2" class="pri" type="button">拍照／選相片</button></div>
     </div>
-    <p class="small" id="howto">拖動四個白色圓點對齊文件的角，拖動框內可整個移動。</p>
+    <p class="small" id="howto">拖動四個圓點對齊文件的角，拖動框內可整個移動。</p>
     <div class="row">
       <button id="undo" type="button" disabled>復原</button>
       <button id="auto" type="button">自動偵測</button>
@@ -131,7 +144,20 @@ const $ = id => document.getElementById(id);
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const c2d = c => c.getContext('2d', { willReadFrequently: true });
 const cl = (v, a, b) => v < a ? a : v > b ? b : v;
-const ACC = '#ffffff';
+/* colours the canvas needs, read from the chosen skin */
+let C = { acc: '#fff', dim: 'rgba(0,0,0,.6)', hf: 'rgba(0,0,0,.65)', deep: '#121212' };
+const SKINS = { bw: '#000000', blue: '#0a1a33', pink: '#1a0f1f' };
+function setSkin(k, save) {
+  if (!(k in SKINS)) k = 'bw';
+  S.skin = k;
+  if (k === 'bw') delete document.documentElement.dataset.skin; else document.documentElement.dataset.skin = k;
+  document.querySelector('meta[name=theme-color]').content = SKINS[k];
+  document.querySelectorAll('#skins button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.s === k)));
+  const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
+  C = { acc: v('--acc') || C.acc, dim: v('--dim') || C.dim, hf: v('--hfill') || C.hf, deep: v('--deep') || C.deep };
+  if (save) try { localStorage.setItem('docscan-skin', k); } catch (e) {}
+  draw();
+}
 const RATIOS = { auto: 0, card: 85.6 / 54, a4: 297 / 210, biz: 90 / 54 };
 const FILTERS = ['color', 'enh', 'gray', 'bw'];
 const S = { work: null, data: null, disp: null, W: 0, H: 0, q: null, undo: [], ratio: 'auto', filter: 'color', rot: 0, blob: null, url: null, canvas: null, drag: null, act: -1 };
@@ -606,22 +632,22 @@ function paint() {
   x.imageSmoothingQuality = 'high'; x.drawImage(S.disp, g.ox, g.oy, S.W * g.s, S.H * g.s);
   const P = S.q.map(p => ({ x: g.ox + p.x * g.s, y: g.oy + p.y * g.s }));
   const path = () => { x.moveTo(P[0].x, P[0].y); for (let i = 1; i < 4; i++) x.lineTo(P[i].x, P[i].y); x.closePath(); };
-  x.beginPath(); x.rect(g.ox, g.oy, S.W * g.s, S.H * g.s); path(); x.fillStyle = 'rgba(0,0,0,.6)'; x.fill('evenodd');
-  x.beginPath(); path(); x.lineJoin = 'round'; x.lineWidth = 4; x.strokeStyle = 'rgba(0,0,0,.55)'; x.stroke(); x.lineWidth = 2; x.strokeStyle = ACC; x.stroke();
+  x.beginPath(); x.rect(g.ox, g.oy, S.W * g.s, S.H * g.s); path(); x.fillStyle = C.dim; x.fill('evenodd');
+  x.beginPath(); path(); x.lineJoin = 'round'; x.lineWidth = 4; x.strokeStyle = 'rgba(0,0,0,.55)'; x.stroke(); x.lineWidth = 2; x.strokeStyle = C.acc; x.stroke();
   P.forEach((p, i) => {
     x.beginPath(); x.arc(p.x, p.y, i === S.act ? 14 : 11, 0, 7);
-    x.fillStyle = i === S.act ? ACC : 'rgba(0,0,0,.65)'; x.fill(); x.lineWidth = 2.5; x.strokeStyle = ACC; x.stroke();
+    x.fillStyle = i === S.act ? C.acc : C.hf; x.fill(); x.lineWidth = 2.5; x.strokeStyle = C.acc; x.stroke();
   });
 }
 function loupe(i) {
   if (i < 0) { lp.style.display = 'none'; return; }
   const g = geom(), c = S.q[i], size = 132, dpr = lp.width / size, k = g.s * 3.2, half = size / 2 / k;
   const sx = c.x - half, sy = c.y - half, x = lp.getContext('2d');
-  x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = '#121212'; x.fillRect(0, 0, size, size);
+  x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = C.deep; x.fillRect(0, 0, size, size);
   const ax = Math.max(0, sx), ay = Math.max(0, sy), bx = Math.min(S.W, c.x + half), by = Math.min(S.H, c.y + half);
   if (bx > ax && by > ay) x.drawImage(S.work, ax, ay, bx - ax, by - ay, (ax - sx) * k, (ay - sy) * k, (bx - ax) * k, (by - ay) * k);
   x.beginPath(); S.q.forEach((p, j) => { const X = (p.x - sx) * k, Y = (p.y - sy) * k; j ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.closePath();
-  x.lineWidth = 1.5; x.strokeStyle = ACC; x.stroke();
+  x.lineWidth = 1.5; x.strokeStyle = C.acc; x.stroke();
   x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 1; x.beginPath();
   x.moveTo(size / 2 - 9, size / 2); x.lineTo(size / 2 + 9, size / 2); x.moveTo(size / 2, size / 2 - 9); x.lineTo(size / 2, size / 2 + 9); x.stroke();
   const px = g.ox + c.x * g.s, py = g.oy + c.y * g.s, left = !(px < 170 && py < 170);
@@ -732,6 +758,7 @@ function chips(id, key) {
 const syncR = chips('ratio', 'ratio'), syncF = chips('filter', 'filter');
 
 $('pick').addEventListener('click', () => $('file').click());
+$('skins').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setSkin(b.dataset.s, true); });
 $('pick2').addEventListener('click', () => $('file').click());
 $('restart').addEventListener('click', restart);
 async function openFile(f) {
@@ -804,11 +831,13 @@ if (alone) {
 
 /* ---------- start ---------- */
 const hot = window.claude && window.claude.hot;
-if (hot && hot.snapshot) hot.snapshot(() => ({ ratio: S.ratio, filter: S.filter }));
+if (hot && hot.snapshot) hot.snapshot(() => ({ ratio: S.ratio, filter: S.filter, skin: S.skin }));
 function start(d) {
   d = d || {};
   if (d.ratio in RATIOS) S.ratio = d.ratio;
   if (FILTERS.includes(d.filter)) S.filter = d.filter;
+  let saved = null; try { saved = localStorage.getItem('docscan-skin'); } catch (e) {}
+  setSkin(d.skin || saved || 'bw', false);
   syncR(); syncF(); fit();
   const s = sampleScene();
   setImage(s.c, s.c.width, s.c.height, true);
