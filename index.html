@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>文件掃描</title>
+<meta name="claude:search" content="在手機瀏覽器裡使用的文件掃描工具：拍照或選一張相片，自動偵測文件或證件的四個角，可手動拖動角落微調，再用透視校正把文件拉正成標準長方形並裁掉背景。深藍色介面、亮藍色邊框把手與放大鏡，可選證件卡、A4、名片比例，以及增強、灰階、文件黑白效果。類似掃描 App 的梯形校正、文件裁切功能。">
+<meta name="theme-color" content="#0a1a33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="文件掃描">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0a1a33;--deep:#06122a;--panel:#12284a;--line:#24467a;--ink:#fff;--mute:#b9cbe6;--acc:#4ea8ff;--soft:#2f6bc4;
+  --claude-color:#fff;--claude-background:#12284a;--claude-radius:12px;--claude-font-family:Inter,"PingFang TC",sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+header{display:flex;align-items:flex-end;gap:16px;padding:16px max(16px,4vw) 4px}
+header div{flex:1}
+h1{margin:0;font:300 clamp(32px,6vw,46px)/1.05 "Inter Tight","PingFang TC","Noto Sans TC",sans-serif;letter-spacing:.04em}
+header p{margin:6px 0 0;color:var(--mute);font-size:15px}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);gap:20px;padding:12px max(16px,4vw) 16px}
+.pane{display:flex;flex-direction:column;gap:12px;min-height:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row .push{margin-inline-start:auto}
+#stage,#box{position:relative;flex:1;min-height:280px;background:var(--deep);border-radius:18px;overflow:hidden}
+#stage{touch-action:none;user-select:none;-webkit-user-select:none}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+#loupe{position:absolute;top:12px;left:12px;width:132px;height:132px;border-radius:50%;border:2px solid var(--acc);box-shadow:0 10px 30px rgba(0,0,0,.55);display:none;pointer-events:none}
+#box{display:grid;place-items:center;padding:16px}
+#res{max-width:100%;max-height:100%;object-fit:contain;border-radius:4px;box-shadow:0 14px 40px rgba(0,0,0,.5);-webkit-touch-callout:default}
+#box:has(#res:not([src])) #res{display:none}
+button{font:500 16px/1 Inter,"PingFang TC",sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--acc)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,#view:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.pri{background:var(--acc);border-color:var(--acc);color:#04142b;font-weight:600}
+.pri:hover{border-color:#fff}
+.out{border-color:var(--acc);color:var(--acc)}
+.lab{color:var(--mute);font-size:14px;min-width:3.2em}
+.chips button{min-height:40px;padding:0 14px;border-radius:999px;font-size:15px}
+.chips button[aria-pressed=true]{background:var(--soft);border-color:var(--soft);color:#fff}
+.small{margin:0;color:var(--mute);font-size:14px}
+#note{color:var(--acc)}
+#pick{display:inline-flex;align-items:center;gap:8px}
+#pick svg{width:20px;height:20px}
+#file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+#msg{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#fff;color:#04142b;padding:10px 18px;border-radius:999px;font-size:15px;font-weight:500;box-shadow:0 10px 30px rgba(0,0,0,.4);max-width:calc(100% - 32px);text-align:center;opacity:0;transition:opacity .2s;pointer-events:none;z-index:5}
+#msg.on{opacity:1}
+@media(min-width:860px){main{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}#go,#back{display:none}}
+@media(max-width:859px){main[data-view=edit] #outp,main[data-view=out] #edit{display:none}}
+@media(max-height:640px) and (max-width:859px){header p{display:none}h1{font-size:30px}}
+@media(prefers-reduced-motion:reduce){#msg{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>文件掃描</h1>
+    <p>拍照或選一張相片，自動找出文件邊緣、裁掉背景，再拉正成長方形。</p>
+  </div>
+  <claude-share></claude-share>
+</header>
+
+<main id="app" data-view="edit">
+  <section class="pane" id="edit" aria-label="調整邊框">
+    <div class="row">
+      <button id="pick" class="out" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.4-2h5.8l1.4 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.5"/></svg>拍照／選相片</button>
+      <input id="file" type="file" accept="image/*" tabindex="-1" aria-hidden="true">
+      <span class="small" id="note">範例圖片：一張斜拍的卡片</span>
+    </div>
+    <div id="stage"><canvas id="view" tabindex="0" aria-label="文件邊框：拖動四個角對齊文件邊緣"></canvas><canvas id="loupe" aria-hidden="true"></canvas></div>
+    <p class="small">拖動四個藍色圓點對齊文件的角，拖動框內可整個移動。</p>
+    <div class="row">
+      <button id="undo" type="button" disabled>復原</button>
+      <button id="auto" type="button">自動偵測</button>
+      <button id="full" type="button">整張</button>
+      <button id="go" class="pri push" type="button">拉正 →</button>
+    </div>
+  </section>
+
+  <section class="pane" id="outp" aria-label="結果">
+    <div id="box"><img id="res" alt="拉正後的文件"></div>
+    <p class="small" id="dims">&nbsp;</p>
+    <div class="row chips" id="ratio" role="group" aria-label="比例">
+      <span class="lab">比例</span>
+      <button type="button" data-v="auto">自動</button>
+      <button type="button" data-v="card">證件卡</button>
+      <button type="button" data-v="a4">A4</button>
+      <button type="button" data-v="biz">名片</button>
+    </div>
+    <div class="row chips" id="filter" role="group" aria-label="效果">
+      <span class="lab">效果</span>
+      <button type="button" data-v="color">原色</button>
+      <button type="button" data-v="enh">增強</button>
+      <button type="button" data-v="gray">灰階</button>
+      <button type="button" data-v="bw">文件黑白</button>
+    </div>
+    <div class="row">
+      <button id="back" type="button">← 調整邊框</button>
+      <button id="rot" type="button">旋轉 90°</button>
+      <button id="copy" type="button">複製</button>
+      <button id="save" class="pri push" type="button" hidden>儲存圖片</button>
+    </div>
+    <p class="small"><span id="tip">iPhone：長按上面的圖片，選「加入照片」就能存到相簿。</span>證件卡比例為 85.6 × 54 mm（身分證、健保卡、信用卡）。</p>
+  </section>
+</main>
+<div id="msg" role="status" aria-live="polite"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const c2d = c => c.getContext('2d', { willReadFrequently: true });
+const cl = (v, a, b) => v < a ? a : v > b ? b : v;
+const ACC = '#4ea8ff';
+const RATIOS = { auto: 0, card: 85.6 / 54, a4: 297 / 210, biz: 90 / 54 };
+const FILTERS = ['color', 'enh', 'gray', 'bw'];
+const S = { work: null, data: null, disp: null, W: 0, H: 0, q: null, undo: [], ratio: 'auto', filter: 'color', rot: 0, blob: null, url: null, canvas: null, drag: null, act: -1 };
+const app = $('app'), view = $('view'), stage = $('stage'), lp = $('loupe');
+const wide = () => matchMedia('(min-width:860px)').matches;
+
+/* ---------- messages ---------- */
+let mt = 0;
+function say(t, ms = 2600) { const m = $('msg'); m.textContent = t; m.classList.add('on'); clearTimeout(mt); if (ms) mt = setTimeout(() => m.classList.remove('on'), ms); }
+function quiet() { $('msg').classList.remove('on'); }
+
+/* ---------- image helpers ---------- */
+function shrink(src, sw, sh, tw, th) {
+  let c = src, w = sw, h = sh;
+  while (w > tw * 2 && h > th * 2) {
+    const n = mk(Math.round(w / 2), Math.round(h / 2)), x = n.getContext('2d');
+    x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, n.width, n.height);
+    if (c !== src) c.width = c.height = 0;
+    c = n; w = n.width; h = n.height;
+  }
+  const o = mk(tw, th), x = o.getContext('2d');
+  x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, w, h, 0, 0, tw, th);
+  if (c !== src) c.width = c.height = 0;
+  return o;
+}
+
+function solve(A, b) {
+  const n = b.length;
+  for (let i = 0; i < n; i++) A[i] = A[i].concat(b[i]);
+  for (let c = 0; c < n; c++) {
+    let p = c;
+    for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    [A[c], A[p]] = [A[p], A[c]];
+    const d = A[c][c]; if (Math.abs(d) < 1e-12) return null;
+    for (let r = 0; r < n; r++) if (r !== c) { const f = A[r][c] / d; for (let k = c; k <= n; k++) A[r][k] -= f * A[c][k]; }
+  }
+  return A.map((r, i) => r[n] / r[i]);
+}
+/* homography mapping 4 points src -> dst, as [h0..h7,1] */
+function homog(src, dst) {
+  const A = [], b = [];
+  for (let i = 0; i < 4; i++) {
+    const { x, y } = src[i], X = dst[i].x, Y = dst[i].y;
+    A.push([x, y, 1, 0, 0, 0, -x * X, -y * X]); b.push(X);
+    A.push([0, 0, 0, x, y, 1, -x * Y, -y * Y]); b.push(Y);
+  }
+  const h = solve(A, b); return h && h.concat(1);
+}
+
+/* order corners: top-left, top-right, bottom-right, bottom-left */
+function order(q) {
+  const cx = q.reduce((s, p) => s + p.x, 0) / 4, cy = q.reduce((s, p) => s + p.y, 0) / 4;
+  const s = q.map(p => ({ x: p.x, y: p.y, a: Math.atan2(p.y - cy, p.x - cx) })).sort((a, b) => a.a - b.a);
+  let i0 = 0; s.forEach((p, i) => { if (p.x + p.y < s[i0].x + s[i0].y) i0 = i; });
+  return [0, 1, 2, 3].map(k => ({ x: s[(i0 + k) % 4].x, y: s[(i0 + k) % 4].y }));
+}
+
+/* true width/height of a photographed rectangle (Zhang & He), principal point at image centre */
+function estRatio(q, W, H) {
+  const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const simple = (d(q[0], q[1]) + d(q[3], q[2])) / (d(q[0], q[3]) + d(q[1], q[2]));
+  const m = [q[0], q[1], q[3], q[2]].map(p => [p.x - W / 2, p.y - H / 2, 1]);
+  const cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const dt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const [m1, m2, m3, m4] = m;
+  const k2 = dt(cr(m1, m4), m3) / dt(cr(m2, m4), m3), k3 = dt(cr(m1, m4), m2) / dt(cr(m3, m4), m2);
+  if (!isFinite(k2) || !isFinite(k3)) return simple;
+  const n2 = m2.map((v, i) => k2 * v - m1[i]), n3 = m3.map((v, i) => k3 * v - m1[i]);
+  const M = Math.max(W, H), den = n2[2] * n3[2];
+  let f2 = den ? -(n2[0] * n3[0] + n2[1] * n3[1]) / den : -1;
+  if (!(f2 > (0.3 * M) ** 2 && f2 < (3 * M) ** 2)) f2 = (0.75 * M) ** 2; /* unstable: assume a phone lens */
+  const a = (n2[0] ** 2 + n2[1] ** 2) / f2 + n2[2] ** 2, b = (n3[0] ** 2 + n3[1] ** 2) / f2 + n3[2] ** 2;
+  const r = Math.sqrt(a / b);
+  return isFinite(r) && r > 0 && r / simple < 2 && simple / r < 2 ? r : simple;
+}
+
+/* ---------- edge detection + Hough quad search ---------- */
+function blur(a, w, h) {
+  const t = new Float32Array(a.length), o = new Float32Array(a.length);
+  for (let y = 0; y < h; y++) {
+    const r = y * w;
+    for (let x = 0; x < w; x++) {
+      const x1 = x > 0 ? x - 1 : 0, x2 = x > 1 ? x - 2 : 0, x3 = x < w - 1 ? x + 1 : w - 1, x4 = x < w - 2 ? x + 2 : w - 1;
+      t[r + x] = (a[r + x2] + 4 * a[r + x1] + 6 * a[r + x] + 4 * a[r + x3] + a[r + x4]) / 16;
+    }
+  }
+  for (let y = 0; y < h; y++) {
+    const r = y * w, y1 = (y > 0 ? y - 1 : 0) * w, y2 = (y > 1 ? y - 2 : 0) * w, y3 = (y < h - 1 ? y + 1 : h - 1) * w, y4 = (y < h - 2 ? y + 2 : h - 1) * w;
+    for (let x = 0; x < w; x++) o[r + x] = (t[y2 + x] + 4 * t[y1 + x] + 6 * t[r + x] + 4 * t[y3 + x] + t[y4 + x]) / 16;
+  }
+  return o;
+}
+const angD = (a, b) => { const d = Math.abs(a - b) % Math.PI; return Math.min(d, Math.PI - d); };
+
+function edges(src) {
+  const W = src.width, H = src.height, k = Math.min(1, 440 / Math.max(W, H));
+  const w = Math.max(16, Math.round(W * k)), h = Math.max(16, Math.round(H * k)), n = w * h;
+  const sm = shrink(src, W, H, w, h), d = c2d(sm).getImageData(0, 0, w, h).data;
+  const ch = [0, 1, 2].map(o => { const a = new Float32Array(n); for (let i = 0; i < n; i++) a[i] = d[i * 4 + o]; return blur(blur(a, w, h), w, h); });
+  const gx = new Float32Array(n), gy = new Float32Array(n), mag = new Float32Array(n);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = y * w + x; let best = -1, bx = 0, by = 0;
+    for (const a of ch) {
+      const sx = a[i - w + 1] + 2 * a[i + 1] + a[i + w + 1] - a[i - w - 1] - 2 * a[i - 1] - a[i + w - 1];
+      const sy = a[i + w - 1] + 2 * a[i + w] + a[i + w + 1] - a[i - w - 1] - 2 * a[i - w] - a[i - w + 1];
+      const m = sx * sx + sy * sy; if (m > best) { best = m; bx = sx; by = sy; }
+    }
+    gx[i] = bx; gy[i] = by; mag[i] = Math.sqrt(best);
+  }
+  const nms = new Float32Array(n), hist = new Uint32Array(2048); let cnt = 0;
+  for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
+    const i = y * w + x, m = mag[i]; if (m < 4) continue;
+    const ax = Math.abs(gx[i]), ay = Math.abs(gy[i]); let n1, n2;
+    if (ay <= ax * 0.4142) { n1 = mag[i - 1]; n2 = mag[i + 1]; }
+    else if (ay >= ax * 2.4142) { n1 = mag[i - w]; n2 = mag[i + w]; }
+    else if ((gx[i] > 0) === (gy[i] > 0)) { n1 = mag[i - w - 1]; n2 = mag[i + w + 1]; }
+    else { n1 = mag[i - w + 1]; n2 = mag[i + w - 1]; }
+    if (m >= n1 && m > n2) { nms[i] = m; hist[Math.min(2047, m | 0)]++; cnt++; }
+  }
+  let hi = 2047, acc = 0;
+  for (let v = 2047; v >= 0; v--) { acc += hist[v]; if (acc >= cnt * 0.12) { hi = v; break; } }
+  hi = cl(hi, 30, 64); const lo = hi * 0.45; /* capped so a faint page border still counts next to dark text */
+  const E = new Uint8Array(n), ori = new Float32Array(n), st = [];
+  for (let i = 0; i < n; i++) {
+    if (E[i] || nms[i] < hi) continue;
+    E[i] = 1; st.push(i);
+    while (st.length) {
+      const j = st.pop();
+      for (const o of [-w - 1, -w, -w + 1, -1, 1, w - 1, w, w + 1]) { const q = j + o; if (!E[q] && nms[q] >= lo) { E[q] = 1; st.push(q); } }
+    }
+  }
+  for (let i = 0; i < n; i++) if (E[i]) { let a = Math.atan2(gy[i], gx[i]); if (a < 0) a += Math.PI; if (a >= Math.PI) a -= Math.PI; ori[i] = a; }
+  return { w, h, E, ori, kx: W / w, ky: H / h, W, H };
+}
+
+function hough(G) {
+  const { w, h, E, ori } = G, NT = 180, diag = Math.ceil(Math.hypot(w, h)), NR = 2 * diag + 2;
+  const cs = new Float32Array(NT), sn = new Float32Array(NT);
+  for (let t = 0; t < NT; t++) { cs[t] = Math.cos(t * Math.PI / NT); sn[t] = Math.sin(t * Math.PI / NT); }
+  const acc = new Float32Array(NT * NR);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x; if (!E[i]) continue;
+    const t0 = Math.round(ori[i] * NT / Math.PI);
+    for (let dt = -5; dt <= 5; dt++) {
+      const t = (t0 + dt + 2 * NT) % NT, r = x * cs[t] + y * sn[t] + diag, r0 = Math.floor(r), f = r - r0;
+      acc[t * NR + r0] += 1 - f; acc[t * NR + r0 + 1] += f;
+    }
+  }
+  const minV = Math.max(12, 0.09 * Math.min(w, h)), pk = [];
+  for (let t = 0; t < NT; t++) for (let r = 1; r < NR - 1; r++) {
+    const i = t * NR + r, v = acc[i]; if (v < minV) continue;
+    let ok = true;
+    for (let dt = -1; dt <= 1 && ok; dt++) for (let dr = -1; dr <= 1; dr++) {
+      if (!dt && !dr) continue; const tt = t + dt; if (tt < 0 || tt >= NT) continue;
+      const u = acc[tt * NR + r + dr]; if (u > v || (u === v && tt * NR + r + dr < i)) { ok = false; break; }
+    }
+    if (ok) pk.push({ th: t * Math.PI / NT, r: r - diag, v });
+  }
+  pk.sort((a, b) => b.v - a.v);
+  const L = [];
+  for (const p of pk) {
+    if (L.length >= 30) break;
+    if (L.some(q => { const d = Math.abs(p.th - q.th); return d < 0.06 ? Math.abs(p.r - q.r) < 4 : d > Math.PI - 0.06 ? Math.abs(p.r + q.r) < 4 : false; })) continue;
+    L.push(p);
+  }
+  return L.map(p => ({ ...p, c: Math.cos(p.th), s: Math.sin(p.th), b: 0 }));
+}
+
+function detect(src) {
+  const G = edges(src), { w, h, E, ori } = G, mn = Math.min(w, h);
+  const lines = hough(G).concat([
+    { th: 0, r: 0 }, { th: 0, r: w - 1 }, { th: Math.PI / 2, r: 0 }, { th: Math.PI / 2, r: h - 1 }
+  ].map(l => ({ ...l, c: Math.cos(l.th), s: Math.sin(l.th), b: 1, v: 0 })));
+  const X = (a, b) => { const det = a.c * b.s - a.s * b.c; if (Math.abs(det) < 1e-6) return null; return { x: (a.r * b.s - a.s * b.r) / det, y: (a.c * b.r - a.r * b.c) / det }; };
+  const cx = w / 2, cy = h / 2, P = [];
+  for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length; j++) {
+    const a = lines[i], b = lines[j];
+    if (angD(a.th, b.th) > 0.55) continue;
+    const da = cx * a.c + cy * a.s - a.r; let db = cx * b.c + cy * b.s - b.r;
+    if (a.c * b.c + a.s * b.s < 0) db = -db;
+    if (Math.abs(da - db) < 0.12 * mn) continue;
+    P.push([i, j]);
+  }
+  const sup = (p, q, l) => {
+    if (l.b) return 0.45;
+    const dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy), st = Math.max(6, Math.floor(len / 2));
+    let hit = 0, tot = 0;
+    for (let k = 0; k <= st; k++) {
+      const t = 0.04 + 0.92 * k / st, x = p.x + dx * t, y = p.y + dy * t;
+      if (x < 1 || y < 1 || x > w - 2 || y > h - 2) continue;
+      tot++;
+      for (const o of [0, -1, 1, -2, 2]) {
+        const xi = Math.round(x + l.c * o), yi = Math.round(y + l.s * o);
+        if (xi < 0 || yi < 0 || xi >= w || yi >= h) continue;
+        const i = yi * w + xi;
+        if (E[i] && angD(ori[i], l.th) < 0.35) { hit++; break; }
+      }
+    }
+    return tot > st * 0.5 ? hit / tot : 0;
+  };
+  /* does the side's line run on past its corners? then it is part of something larger */
+  const ext = (p, q, l) => {
+    if (l.b) return 0;
+    const dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len, e = Math.min(0.15 * len, 0.1 * mn);
+    let r = 0;
+    for (const [o, sgn] of [[q, 1], [p, -1]]) {
+      let hit = 0, tot = 0;
+      for (let t = 3; t <= e; t += 1.5) {
+        const x = o.x + ux * t * sgn, y = o.y + uy * t * sgn;
+        if (x < 1 || y < 1 || x > w - 2 || y > h - 2) continue;
+        tot++;
+        for (const off of [0, -1, 1, -2, 2]) {
+          const i = Math.round(y + l.s * off) * w + Math.round(x + l.c * off);
+          if (E[i] && angD(ori[i], l.th) < 0.35) { hit++; break; }
+        }
+      }
+      if (tot >= 3) r += hit / tot;
+    }
+    return r / 2;
+  };
+  const cand = [];
+  const mx = 0.04 * Math.max(w, h);
+  for (let a = 0; a < P.length; a++) for (let b = a + 1; b < P.length; b++) {
+    const [i1, i2] = P[a], [j1, j2] = P[b];
+    if (i1 === j1 || i1 === j2 || i2 === j1 || i2 === j2) continue;
+    const A = lines[i1], B = lines[i2], C = lines[j1], D = lines[j2];
+    if (A.b + B.b + C.b + D.b > 2) continue;
+    if (angD(A.th, C.th) < 0.6) continue;
+    const pts = [X(A, C), X(C, B), X(B, D), X(D, A)];
+    if (pts.some(p => !p || p.x < -mx || p.y < -mx || p.x > w - 1 + mx || p.y > h - 1 + mx)) continue;
+    let area = 0, sg = 0, ok = true;
+    for (let k = 0; k < 4 && ok; k++) {
+      const p = pts[k], q = pts[(k + 1) % 4], r = pts[(k + 2) % 4];
+      area += p.x * q.y - q.x * p.y;
+      const ux = q.x - p.x, uy = q.y - p.y, vx = r.x - q.x, vy = r.y - q.y, lu = Math.hypot(ux, uy), lv = Math.hypot(vx, vy);
+      if (lu < 0.1 * mn) { ok = false; break; }
+      const cr = (ux * vy - uy * vx) / (lu * lv);
+      if (Math.abs(cr) < 0.34) ok = false; /* corner angle outside ~20..160 degrees */
+      if (!sg) sg = Math.sign(cr); else if (Math.sign(cr) !== sg) ok = false;
+    }
+    if (!ok) continue;
+    const af = Math.abs(area) / 2 / (w * h);
+    if (af < 0.04) continue;
+    const sides = [[pts[0], pts[1], C], [pts[1], pts[2], B], [pts[2], pts[3], D], [pts[3], pts[0], A]];
+    let sl = 0, ss = 0, mf = 1;
+    for (const [p, q, l] of sides) { const f = sup(p, q, l), len = Math.hypot(q.x - p.x, q.y - p.y); sl += len; ss += f * len; if (f < mf) mf = f; }
+    if (mf < 0.25) continue;
+    const s = ss / sl, ex = sides.reduce((a, [p, q, l]) => a + ext(p, q, l), 0) / 4;
+    const score = s ** 3 * (0.4 + 0.6 * mf) * Math.sqrt(af) * (1 - 0.6 * ex);
+    cand.push({ score, s, mf, af, ex, pts });
+  }
+  if (!cand.length) return null;
+  /* a document's own boxes (photo, header band) form inner rectangles: step out to a
+     clearly larger, well-supported quad that contains the best one */
+  const inQ = (P, q) => {
+    let a = 0; for (let k = 0; k < 4; k++) a += P[k].x * P[(k + 1) % 4].y - P[(k + 1) % 4].x * P[k].y;
+    const sg = Math.sign(a);
+    for (let k = 0; k < 4; k++) {
+      const u = P[k], v = P[(k + 1) % 4], l = Math.hypot(v.x - u.x, v.y - u.y);
+      if (sg * ((v.x - u.x) * (q.y - u.y) - (v.y - u.y) * (q.x - u.x)) / l < -2) return false;
+    }
+    return true;
+  };
+  let cur = cand.reduce((a, b) => b.score > a.score ? b : a);
+  for (let it = 0; it < 4; it++) {
+    let nx = null;
+    for (const c of cand) if (c.af > cur.af * 1.03 && c.af < cur.af * 2.5 && c.s >= 0.8 && c.mf >= 0.6 && c.score >= cur.score * 0.6 && (!nx || c.score > nx.score) && cur.pts.every(p => inQ(c.pts, p))) nx = c;
+    if (!nx) break;
+    cur = nx;
+  }
+  return order(cur.pts.map(p => ({ x: cl((p.x + 0.5) * G.kx - 0.5, 0, G.W), y: cl((p.y + 0.5) * G.ky - 0.5, 0, G.H) })));
+}
+
+/* ---------- perspective warp + filters ---------- */
+function warp(src, q, ow, oh, m = 0) {
+  /* m: crop a hair inside the quad so no background line shows at the edges */
+  const mx = ow * m, my = oh * m;
+  const Hm = homog([{ x: -mx, y: -my }, { x: ow + mx, y: -my }, { x: ow + mx, y: oh + my }, { x: -mx, y: oh + my }], q);
+  const sw = src.width, sh = src.height, s = src.data, out = new ImageData(ow, oh), o = out.data;
+  let j = 0;
+  for (let v = 0; v < oh; v++) {
+    const vv = v + 0.5;
+    for (let u = 0; u < ow; u++) {
+      const uu = u + 0.5, z = Hm[6] * uu + Hm[7] * vv + 1;
+      let x = (Hm[0] * uu + Hm[1] * vv + Hm[2]) / z - 0.5, y = (Hm[3] * uu + Hm[4] * vv + Hm[5]) / z - 0.5;
+      x = x < 0 ? 0 : x > sw - 1 ? sw - 1 : x; y = y < 0 ? 0 : y > sh - 1 ? sh - 1 : y;
+      const x0 = x | 0, y0 = y | 0, x1 = x0 + 1 < sw ? x0 + 1 : x0, y1 = y0 + 1 < sh ? y0 + 1 : y0, fx = x - x0, fy = y - y0;
+      const a = (y0 * sw + x0) * 4, b = (y0 * sw + x1) * 4, c = (y1 * sw + x0) * 4, d = (y1 * sw + x1) * 4;
+      for (let k = 0; k < 3; k++) {
+        const t = s[a + k] + (s[b + k] - s[a + k]) * fx, btm = s[c + k] + (s[d + k] - s[c + k]) * fx;
+        o[j + k] = t + (btm - t) * fy;
+      }
+      o[j + 3] = 255; j += 4;
+    }
+  }
+  return out;
+}
+const lum = (d, j) => 0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2];
+function levels(d) {
+  const hs = new Uint32Array(256), n = d.length / 4;
+  for (let j = 0; j < d.length; j += 4) hs[lum(d, j) | 0]++;
+  let lo = 0, hi = 255, a = 0;
+  for (let v = 0; v < 256; v++) { a += hs[v]; if (a >= n * 0.01) { lo = v; break; } }
+  a = 0; for (let v = 255; v >= 0; v--) { a += hs[v]; if (a >= n * 0.01) { hi = v; break; } }
+  return hi - lo < 16 ? [0, 255] : [lo, hi];
+}
+function applyFilter(img, mode) {
+  const d = img.data;
+  if (mode === 'enh' || mode === 'gray') {
+    const [lo, hi] = levels(d), k = 255 / (hi - lo);
+    for (let j = 0; j < d.length; j += 4) {
+      const r = (d[j] - lo) * k, g = (d[j + 1] - lo) * k, b = (d[j + 2] - lo) * k, L = 0.299 * r + 0.587 * g + 0.114 * b;
+      if (mode === 'gray') d[j] = d[j + 1] = d[j + 2] = L;
+      else { d[j] = L + (r - L) * 1.15; d[j + 1] = L + (g - L) * 1.15; d[j + 2] = L + (b - L) * 1.15; }
+    }
+  } else if (mode === 'bw') {
+    const w = img.width, h = img.height, c = mk(w, h);
+    c.getContext('2d').putImageData(img, 0, 0);
+    const sm = shrink(c, w, h, Math.max(1, Math.round(w / 28)), Math.max(1, Math.round(h / 28)));
+    const up = mk(w, h), ux = c2d(up); ux.imageSmoothingQuality = 'high'; ux.drawImage(sm, 0, 0, w, h);
+    const bg = ux.getImageData(0, 0, w, h).data;
+    for (let j = 0; j < d.length; j += 4) {
+      const v = lum(d, j) / Math.max(8, lum(bg, j)), o = (v - 0.7) / 0.24 * 255;
+      d[j] = d[j + 1] = d[j + 2] = o;
+    }
+    c.width = c.height = up.width = up.height = 0;
+  }
+  return img;
+}
+
+/* ---------- sample photo: a card shot at an angle with a phone-like camera ---------- */
+function cardFace() {
+  const w = 856, h = 540, c = mk(w, h), x = c.getContext('2d');
+  const rr = (X, Y, W, H, R) => { x.beginPath(); x.roundRect ? x.roundRect(X, Y, W, H, R) : x.rect(X, Y, W, H); };
+  rr(0, 0, w, h, 32); x.clip();
+  const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#f1f7f4'); g.addColorStop(1, '#cfe0ee');
+  x.fillStyle = g; x.fillRect(0, 0, w, h);
+  x.lineWidth = 1.3;
+  for (let k = 0; k < 16; k++) {
+    x.beginPath();
+    for (let X = 0; X <= w; X += 6) { const Y = 190 + k * 18 + Math.sin(X / 70 + k * 0.5) * 34 + Math.sin(X / 21 + k) * 6; X ? x.lineTo(X, Y) : x.moveTo(X, Y); }
+    x.strokeStyle = 'rgba(30,120,130,.16)'; x.stroke();
+  }
+  x.fillStyle = '#1f5f73'; x.fillRect(0, 0, w, 96);
+  x.fillStyle = '#fff'; x.font = '600 46px "PingFang TC","Noto Sans TC",sans-serif'; x.fillText('範例卡片', 44, 64);
+  x.font = '500 24px Inter,sans-serif'; x.textAlign = 'right'; x.fillText('SAMPLE CARD', w - 44, 60); x.textAlign = 'left';
+  x.save(); rr(48, 134, 214, 270, 14); x.clip(); x.fillStyle = '#c3cfd8'; x.fillRect(48, 134, 214, 270);
+  x.fillStyle = '#8b9eab'; x.beginPath(); x.arc(155, 245, 56, 0, 7); x.fill();
+  x.beginPath(); x.ellipse(155, 420, 104, 104, 0, Math.PI, 0); x.fill(); x.restore();
+  x.font = '500 24px "PingFang TC","Noto Sans TC",sans-serif';
+  [['姓名', 220], ['出生日期', 300], ['有效期限', 250], ['編號', 330]].forEach(([t, bw], i) => {
+    const y = 160 + i * 66; x.fillStyle = '#4a6672'; x.fillText(t, 300, y + 18);
+    x.fillStyle = 'rgba(30,48,58,.78)'; rr(420, y, bw, 22, 6); x.fill();
+  });
+  x.strokeStyle = '#1f5f73'; x.lineWidth = 5; x.beginPath(); x.arc(w - 96, h - 86, 44, 0, 7); x.stroke();
+  x.beginPath(); x.arc(w - 96, h - 86, 28, 0, 7); x.stroke();
+  x.fillStyle = '#1f5f73'; x.fillRect(0, h - 22, w, 22);
+  return c;
+}
+function sampleScene() {
+  const W = 1200, H = 900, c = mk(W, H), x = c2d(c);
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#76482b'); g.addColorStop(1, '#43261a');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  for (let i = 0; i < 170; i++) {
+    const y0 = rnd() * H * 1.3 - H * 0.15, a = rnd() * 10 + 2, f = rnd() * 0.006 + 0.002, ph = rnd() * 6;
+    x.beginPath();
+    for (let X = 0; X <= W; X += 20) { const Y = y0 + Math.sin(X * f + ph) * a + X * 0.06; X ? x.lineTo(X, Y) : x.moveTo(X, Y); }
+    x.strokeStyle = rnd() < 0.55 ? `rgba(35,18,8,${0.15 + rnd() * 0.25})` : `rgba(180,120,78,${0.07 + rnd() * 0.14})`;
+    x.lineWidth = 1 + rnd() * 3; x.stroke();
+  }
+  /* 85.6 x 54 card, rotated in 3D, seen through a lens with f = 0.75 * width */
+  const f = 0.75 * W, [ax, ay, az] = [-0.6, 0.24, -0.12], T = [6, 4, 128];
+  const rot = ([X, Y, Z]) => {
+    let y1 = Y * Math.cos(ax) - Z * Math.sin(ax), z1 = Y * Math.sin(ax) + Z * Math.cos(ax);
+    let x2 = X * Math.cos(ay) + z1 * Math.sin(ay), z2 = -X * Math.sin(ay) + z1 * Math.cos(ay);
+    return [x2 * Math.cos(az) - y1 * Math.sin(az), x2 * Math.sin(az) + y1 * Math.cos(az), z2];
+  };
+  const q = [[-42.8, -27], [42.8, -27], [42.8, 27], [-42.8, 27]].map(([X, Y]) => {
+    const [a, b, z] = rot([X, Y, 0]); return { x: f * (a + T[0]) / (z + T[2]) + W / 2, y: f * (b + T[1]) / (z + T[2]) + H / 2 };
+  });
+  const mid = { x: q.reduce((s, p) => s + p.x, 0) / 4, y: q.reduce((s, p) => s + p.y, 0) / 4 };
+  x.save(); x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 46; x.shadowOffsetX = 16; x.shadowOffsetY = 26;
+  x.beginPath(); q.forEach((p, i) => { const X = mid.x + (p.x - mid.x) * 0.9, Y = mid.y + (p.y - mid.y) * 0.9; i ? x.lineTo(X, Y) : x.moveTo(X, Y); });
+  x.fillStyle = '#2a1810'; x.fill(); x.restore();
+  const face = cardFace(), fw = face.width, fh = face.height, fd = c2d(face).getImageData(0, 0, fw, fh).data;
+  const Hm = homog(q, [{ x: 0, y: 0 }, { x: fw, y: 0 }, { x: fw, y: fh }, { x: 0, y: fh }]);
+  const img = x.getImageData(0, 0, W, H), d = img.data;
+  const x0 = Math.max(0, Math.floor(Math.min(...q.map(p => p.x)))), x1 = Math.min(W - 1, Math.ceil(Math.max(...q.map(p => p.x))));
+  const y0 = Math.max(0, Math.floor(Math.min(...q.map(p => p.y)))), y1 = Math.min(H - 1, Math.ceil(Math.max(...q.map(p => p.y))));
+  for (let Y = y0; Y <= y1; Y++) for (let X = x0; X <= x1; X++) {
+    const xx = X + 0.5, yy = Y + 0.5, z = Hm[6] * xx + Hm[7] * yy + 1;
+    const u = (Hm[0] * xx + Hm[1] * yy + Hm[2]) / z - 0.5, v = (Hm[3] * xx + Hm[4] * yy + Hm[5]) / z - 0.5;
+    if (u < -1 || v < -1 || u > fw || v > fh) continue;
+    const ui = Math.floor(u), vi = Math.floor(v), fu = u - ui, fv = v - vi; let px = [0, 0, 0, 0];
+    for (const [du, dv, wt] of [[0, 0, (1 - fu) * (1 - fv)], [1, 0, fu * (1 - fv)], [0, 1, (1 - fu) * fv], [1, 1, fu * fv]]) {
+      const U = ui + du, V = vi + dv; if (U < 0 || V < 0 || U >= fw || V >= fh) continue;
+      const k = (V * fw + U) * 4, al = fd[k + 3] / 255 * wt;
+      px[0] += fd[k] * al; px[1] += fd[k + 1] * al; px[2] += fd[k + 2] * al; px[3] += al;
+    }
+    if (px[3] <= 0) continue;
+    const j = (Y * W + X) * 4, light = 1.02 - 0.12 * (v / fh) + 0.05 * (u / fw);
+    for (let k = 0; k < 3; k++) d[j + k] = d[j + k] * (1 - px[3]) + px[k] * light;
+  }
+  for (let j = 0; j < d.length; j += 4) { const nz = (rnd() - 0.5) * 12; d[j] += nz; d[j + 1] += nz; d[j + 2] += nz; }
+  x.putImageData(img, 0, 0);
+  const vg = x.createRadialGradient(W * 0.55, H * 0.45, H * 0.2, W / 2, H / 2, H * 0.95);
+  vg.addColorStop(0, 'rgba(255,240,220,.06)'); vg.addColorStop(1, 'rgba(0,0,0,.42)');
+  x.fillStyle = vg; x.fillRect(0, 0, W, H);
+  return { c, q };
+}
+
+/* ---------- editor ---------- */
+function setImage(src, sw, sh, sample) {
+  const k = Math.min(1, 3000 / Math.max(sw, sh)), W = Math.max(1, Math.round(sw * k)), H = Math.max(1, Math.round(sh * k));
+  let work;
+  if (k < 1) work = shrink(src, sw, sh, W, H);
+  else { work = mk(W, H); work.getContext('2d').drawImage(src, 0, 0); }
+  if (S.work && S.work !== S.disp) S.work.width = S.work.height = 0;
+  if (S.disp) S.disp.width = S.disp.height = 0;
+  S.work = work; S.W = W; S.H = H; S.data = c2d(work).getImageData(0, 0, W, H);
+  const dk = Math.min(1, 1400 / Math.max(W, H));
+  S.disp = dk < 1 ? shrink(work, W, H, Math.round(W * dk), Math.round(H * dk)) : work;
+  S.rot = 0; S.undo = []; $('undo').disabled = true;
+  $('note').hidden = !sample;
+  autoDetect(false);
+}
+const inset = f => [{ x: S.W * f, y: S.H * f }, { x: S.W * (1 - f), y: S.H * f }, { x: S.W * (1 - f), y: S.H * (1 - f) }, { x: S.W * f, y: S.H * (1 - f) }];
+function pushUndo(q = S.q) { S.undo.push(q.map(p => ({ ...p }))); if (S.undo.length > 60) S.undo.shift(); $('undo').disabled = false; }
+function autoDetect(u) {
+  if (u) pushUndo();
+  let q = null;
+  try { q = detect(S.work); } catch (e) { q = null; }
+  if (q) S.q = q; else { S.q = inset(0.08); say('找不到明顯的邊框，請手動拖動四個角'); }
+  draw(); queue();
+}
+
+function geom() {
+  const cw = view.clientWidth, ch = view.clientHeight, pad = 20, s = Math.min((cw - 2 * pad) / S.W, (ch - 2 * pad) / S.H);
+  return { s, ox: (cw - S.W * s) / 2, oy: (ch - S.H * s) / 2 };
+}
+function fit() {
+  const dpr = Math.min(3, devicePixelRatio || 1);
+  view.width = Math.max(1, Math.round(view.clientWidth * dpr)); view.height = Math.max(1, Math.round(view.clientHeight * dpr));
+  lp.width = lp.height = Math.round(132 * dpr);
+}
+let raf = 0;
+function draw() { if (!raf) raf = requestAnimationFrame(paint); }
+function paint() {
+  raf = 0; if (!S.work || !view.clientWidth) return;
+  const dpr = view.width / view.clientWidth, x = view.getContext('2d'), g = geom();
+  x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, view.width, view.height); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  x.imageSmoothingQuality = 'high'; x.drawImage(S.disp, g.ox, g.oy, S.W * g.s, S.H * g.s);
+  const P = S.q.map(p => ({ x: g.ox + p.x * g.s, y: g.oy + p.y * g.s }));
+  const path = () => { x.moveTo(P[0].x, P[0].y); for (let i = 1; i < 4; i++) x.lineTo(P[i].x, P[i].y); x.closePath(); };
+  x.beginPath(); x.rect(g.ox, g.oy, S.W * g.s, S.H * g.s); path(); x.fillStyle = 'rgba(4,12,28,.6)'; x.fill('evenodd');
+  x.beginPath(); path(); x.lineWidth = 2; x.strokeStyle = ACC; x.lineJoin = 'round'; x.stroke();
+  P.forEach((p, i) => {
+    x.beginPath(); x.arc(p.x, p.y, i === S.act ? 14 : 11, 0, 7);
+    x.fillStyle = i === S.act ? ACC : 'rgba(6,18,42,.72)'; x.fill(); x.lineWidth = 2.5; x.strokeStyle = ACC; x.stroke();
+  });
+}
+function loupe(i) {
+  if (i < 0) { lp.style.display = 'none'; return; }
+  const g = geom(), c = S.q[i], size = 132, dpr = lp.width / size, k = g.s * 3.2, half = size / 2 / k;
+  const sx = c.x - half, sy = c.y - half, x = lp.getContext('2d');
+  x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = '#06122a'; x.fillRect(0, 0, size, size);
+  const ax = Math.max(0, sx), ay = Math.max(0, sy), bx = Math.min(S.W, c.x + half), by = Math.min(S.H, c.y + half);
+  if (bx > ax && by > ay) x.drawImage(S.work, ax, ay, bx - ax, by - ay, (ax - sx) * k, (ay - sy) * k, (bx - ax) * k, (by - ay) * k);
+  x.beginPath(); S.q.forEach((p, j) => { const X = (p.x - sx) * k, Y = (p.y - sy) * k; j ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.closePath();
+  x.lineWidth = 1.5; x.strokeStyle = ACC; x.stroke();
+  x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 1; x.beginPath();
+  x.moveTo(size / 2 - 9, size / 2); x.lineTo(size / 2 + 9, size / 2); x.moveTo(size / 2, size / 2 - 9); x.lineTo(size / 2, size / 2 + 9); x.stroke();
+  const px = g.ox + c.x * g.s, py = g.oy + c.y * g.s, left = !(px < 170 && py < 170);
+  lp.style.left = left ? '12px' : 'auto'; lp.style.right = left ? 'auto' : '12px';
+  lp.style.display = 'block';
+}
+function toImg(e) { const r = view.getBoundingClientRect(), g = geom(); return { x: (e.clientX - r.left - g.ox) / g.s, y: (e.clientY - r.top - g.oy) / g.s }; }
+function inPoly(p, q) {
+  let inside = false;
+  for (let i = 0, j = 3; i < 4; j = i++) {
+    const a = q[i], b = q[j];
+    if ((a.y > p.y) !== (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+  }
+  return inside;
+}
+view.addEventListener('pointerdown', e => {
+  if (!S.q) return;
+  const p = toImg(e), g = geom(); let bi = -1, bd = 1e9;
+  S.q.forEach((c, i) => { const d = Math.hypot(c.x - p.x, c.y - p.y) * g.s; if (d < bd) { bd = d; bi = i; } });
+  const before = S.q.map(c => ({ ...c }));
+  if (bd <= 36) S.drag = { i: bi, dx: S.q[bi].x - p.x, dy: S.q[bi].y - p.y, before };
+  else if (inPoly(p, S.q)) S.drag = { i: -1, p, before };
+  else return;
+  S.act = S.drag.i; view.setPointerCapture(e.pointerId); e.preventDefault(); draw();
+  if (S.act >= 0) loupe(S.act);
+});
+view.addEventListener('pointermove', e => {
+  const D = S.drag; if (!D) return;
+  const p = toImg(e);
+  if (D.i >= 0) { S.q[D.i] = { x: cl(p.x + D.dx, 0, S.W), y: cl(p.y + D.dy, 0, S.H) }; loupe(D.i); }
+  else {
+    const o = D.before;
+    const dx = cl(p.x - D.p.x, -Math.min(...o.map(c => c.x)), S.W - Math.max(...o.map(c => c.x)));
+    const dy = cl(p.y - D.p.y, -Math.min(...o.map(c => c.y)), S.H - Math.max(...o.map(c => c.y)));
+    S.q = o.map(c => ({ x: c.x + dx, y: c.y + dy }));
+  }
+  draw();
+});
+const endDrag = () => {
+  const D = S.drag; if (!D) return;
+  S.drag = null; S.act = -1; loupe(-1); draw();
+  if (D.before.some((c, i) => c.x !== S.q[i].x || c.y !== S.q[i].y)) { pushUndo(D.before); queue(); }
+};
+view.addEventListener('pointerup', endDrag);
+view.addEventListener('pointercancel', endDrag);
+view.addEventListener('keydown', e => {
+  const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (e.key >= '1' && e.key <= '4') { S.act = +e.key - 1; draw(); return; }
+  if (!m || S.act < 0 || !S.q) return;
+  e.preventDefault(); pushUndo();
+  const st = (e.shiftKey ? 10 : 2) / geom().s, c = S.q[S.act];
+  S.q[S.act] = { x: cl(c.x + m[0] * st, 0, S.W), y: cl(c.y + m[1] * st, 0, S.H) }; draw(); queue();
+});
+view.addEventListener('blur', () => { if (!S.drag) { S.act = -1; draw(); } });
+
+const ro = new ResizeObserver(() => { fit(); paint(); });
+ro.observe(stage);
+
+/* ---------- result ---------- */
+let tq = 0, job = 0;
+function queue(now) {
+  clearTimeout(tq);
+  if (!now && !wide() && app.dataset.view !== 'out') return;
+  tq = setTimeout(render, 40);
+}
+function render() {
+  if (!S.q) return;
+  const id = ++job;
+  say('處理中…', 0);
+  setTimeout(() => {
+    try {
+      const q = order(S.q), auto = estRatio(q, S.W, S.H);
+      let r = auto;
+      if (S.ratio !== 'auto') r = auto >= 1 ? RATIOS[S.ratio] : 1 / RATIOS[S.ratio];
+      const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+      let ow = Math.max(d(q[0], q[1]), d(q[3], q[2])), oh = Math.max(d(q[0], q[3]), d(q[1], q[2]));
+      if (ow / oh > r) oh = ow / r; else ow = oh * r;
+      const cap = Math.min(1, 3000 / Math.max(ow, oh));
+      ow = Math.max(16, Math.round(ow * cap)); oh = Math.max(16, Math.round(oh * cap));
+      const img = applyFilter(warp(S.data, q, ow, oh, 0.005), S.filter);
+      let c = mk(ow, oh); c.getContext('2d').putImageData(img, 0, 0);
+      if (S.rot) {
+        const rc = S.rot % 2 ? mk(oh, ow) : mk(ow, oh), x = rc.getContext('2d');
+        x.translate(rc.width / 2, rc.height / 2); x.rotate(S.rot * Math.PI / 2); x.drawImage(c, -ow / 2, -oh / 2);
+        c.width = c.height = 0; c = rc;
+      }
+      c.toBlob(b => {
+        if (id !== job) return;
+        quiet();
+        if (!b) { say('無法產生圖片'); return; }
+        if (S.canvas && S.canvas !== c) S.canvas.width = S.canvas.height = 0;
+        S.canvas = c; S.blob = b;
+        if (S.url) URL.revokeObjectURL(S.url);
+        S.url = URL.createObjectURL(b); $('res').src = S.url;
+        const lr = Math.max(c.width, c.height) / Math.min(c.width, c.height);
+        $('dims').textContent = `${c.width} × ${c.height} 像素 · 長寬比 ${lr.toFixed(2)} : 1`;
+      }, 'image/jpeg', 0.92);
+    } catch (err) { quiet(); say('處理失敗，請再試一次'); }
+  }, 30);
+}
+
+function chips(id, key) {
+  const g = $(id);
+  const sync = () => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === S[key])));
+  g.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S[key] = b.dataset.v; sync(); queue(true); });
+  return sync;
+}
+const syncR = chips('ratio', 'ratio'), syncF = chips('filter', 'filter');
+
+$('pick').addEventListener('click', () => $('file').click());
+async function openFile(f) {
+  if (!f || !/^image\//.test(f.type || 'image/')) { say('請選擇圖片檔'); return; }
+  say('讀取中…', 0);
+  const url = URL.createObjectURL(f);
+  try {
+    const im = new Image(); im.src = url; await im.decode();
+    await new Promise(r => setTimeout(r, 30));
+    quiet();
+    setImage(im, im.naturalWidth, im.naturalHeight, false);
+    if (!wide()) app.dataset.view = 'edit';
+  } catch (e) { say('無法讀取這張圖片'); }
+  finally { URL.revokeObjectURL(url); }
+}
+$('file').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; openFile(f); });
+stage.addEventListener('dragover', e => e.preventDefault());
+stage.addEventListener('drop', e => { e.preventDefault(); openFile(e.dataTransfer.files[0]); });
+$('undo').addEventListener('click', () => { const q = S.undo.pop(); if (q) { S.q = q; draw(); queue(); } $('undo').disabled = !S.undo.length; });
+$('auto').addEventListener('click', () => autoDetect(true));
+$('full').addEventListener('click', () => { pushUndo(); S.q = inset(0); draw(); queue(); });
+$('go').addEventListener('click', () => { app.dataset.view = 'out'; queue(true); });
+$('back').addEventListener('click', () => { app.dataset.view = 'edit'; });
+$('rot').addEventListener('click', () => { S.rot = (S.rot + 1) % 4; queue(true); });
+$('copy').addEventListener('click', async () => {
+  if (!S.canvas) return;
+  try {
+    const c = S.canvas;
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(), 'image/png')) })]);
+    say('已複製圖片');
+  } catch (e) { say('這裡無法複製，請長按圖片'); }
+});
+
+let dl = null;
+/* opened as its own page (GitHub Pages, home screen) rather than inside claude.ai */
+const alone = (() => { try { return window.self === window.top; } catch (e) { return false; } })();
+const pad2 = n => String(n).padStart(2, '0');
+$('save').addEventListener('click', async () => {
+  if (!S.blob) return;
+  const t = new Date(), name = `scan-${t.getFullYear()}${pad2(t.getMonth() + 1)}${pad2(t.getDate())}-${pad2(t.getHours())}${pad2(t.getMinutes())}.jpg`;
+  if (!dl && alone) {
+    const file = new File([S.blob], name, { type: 'image/jpeg' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); } catch (e) { if (e && e.name !== 'AbortError') say('無法開啟分享選單，請長按圖片'); }
+    } else {
+      const a = document.createElement('a'); a.href = S.url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+    }
+    return;
+  }
+  if (!dl) return;
+  try { await dl.save({ filename: name, data: S.blob }); say('已儲存'); }
+  catch (e) {
+    const code = e && e.code;
+    if (code === 'declined') return;
+    if (code === 'rate_limited') { say('請稍候再試'); return; }
+    if (['unavailable', 'not_granted', 'capability_disabled', 'capability_removed', 'host_unavailable'].includes(code)) $('save').hidden = true;
+    say('這裡無法儲存，請長按圖片存到相簿');
+  }
+});
+(async () => {
+  try { dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (e) { dl = null; }
+  $('save').hidden = !dl && !alone;
+})();
+if (alone) {
+  $('save').hidden = false;
+  $('tip').textContent = 'iPhone：按「儲存圖片」，在分享選單選「儲存影像」就會存到相簿；也可以長按圖片選「加入照片」。';
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+/* ---------- start ---------- */
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => ({ ratio: S.ratio, filter: S.filter }));
+function start(d) {
+  d = d || {};
+  if (d.ratio in RATIOS) S.ratio = d.ratio;
+  if (FILTERS.includes(d.filter)) S.filter = d.filter;
+  syncR(); syncF(); fit();
+  const s = sampleScene();
+  setImage(s.c, s.c.width, s.c.height, true);
+  window.__docscan = { detect, edges, hough, estRatio, order, warp, S, sample: s, homog, render };
+}
+if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+}
+</script>
+</body>
+</html>
