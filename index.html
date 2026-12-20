@@ -20,8 +20,8 @@
 :root{color-scheme:dark;--bg:#0a1a33;--deep:#06122a;--panel:#12284a;--line:#24467a;--ink:#fff;--mute:#b9cbe6;--acc:#4ea8ff;--soft:#2f6bc4;
   --claude-color:#fff;--claude-background:#12284a;--claude-radius:12px;--claude-font-family:Inter,"PingFang TC",sans-serif}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;
+html{height:100%}
+body{min-height:100%;margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;
   padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
 header{display:flex;align-items:flex-end;gap:16px;padding:16px max(16px,4vw) 4px}
 header div{flex:1}
@@ -35,7 +35,6 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);gap:20
 #stage{touch-action:none;user-select:none;-webkit-user-select:none}
 #view{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
 #loupe{position:absolute;top:12px;left:12px;width:132px;height:132px;border-radius:50%;border:2px solid var(--acc);box-shadow:0 10px 30px rgba(0,0,0,.55);display:none;pointer-events:none}
-#box{min-height:max(280px,44vh)}
 #res{position:absolute;inset:14px;width:calc(100% - 28px);height:calc(100% - 28px);object-fit:contain;filter:drop-shadow(0 10px 22px rgba(0,0,0,.45));-webkit-touch-callout:default}
 #box:has(#res:not([src])) #res{display:none}
 button{font:500 16px/1 Inter,"PingFang TC",sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
@@ -61,7 +60,9 @@ button:focus-visible,#view:focus-visible{outline:2px solid var(--acc);outline-of
 #msg.on{opacity:1}
 @media(min-width:860px){main{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}#go,#back{display:none}}
 @media(max-width:859px){main[data-view=edit] #outp,main[data-view=out] #edit{display:none}}
-@media(max-height:640px) and (max-width:859px){header p{display:none}h1{font-size:30px}}
+@media(max-height:640px) and (max-width:859px){header p{display:none}h1{font-size:30px}header{padding-top:8px}#stage,#box{min-height:200px}}
+@media(max-height:500px){#howto{display:none}#stage{min-height:150px}}
+@media(max-width:360px){.chips .lab{flex-basis:100%}.chips button{padding:0 12px}}
 @media(prefers-reduced-motion:reduce){#msg{transition:none}}
 </style>
 </head>
