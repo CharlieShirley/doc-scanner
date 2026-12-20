@@ -52,6 +52,10 @@ button:focus-visible,#view:focus-visible{outline:2px solid var(--acc);outline-of
 #note{color:var(--acc)}
 #pick{display:inline-flex;align-items:center;gap:8px}
 #pick svg{width:20px;height:20px}
+#empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+#empty[hidden]{display:none}
+#empty svg{width:64px;height:64px;color:var(--acc)}
+#empty p{margin:0;font-size:17px}
 #file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 #msg{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#fff;color:#04142b;padding:10px 18px;border-radius:999px;font-size:15px;font-weight:500;box-shadow:0 10px 30px rgba(0,0,0,.4);max-width:calc(100% - 32px);text-align:center;opacity:0;transition:opacity .2s;pointer-events:none;z-index:5}
 #msg.on{opacity:1}
@@ -77,8 +81,10 @@ button:focus-visible,#view:focus-visible{outline:2px solid var(--acc);outline-of
       <input id="file" type="file" accept="image/*" tabindex="-1" aria-hidden="true">
       <span class="small" id="note">範例圖片：一張斜拍的卡片</span>
     </div>
-    <div id="stage"><canvas id="view" tabindex="0" aria-label="文件邊框：拖動四個角對齊文件邊緣"></canvas><canvas id="loupe" aria-hidden="true"></canvas></div>
-    <p class="small">拖動四個藍色圓點對齊文件的角，拖動框內可整個移動。</p>
+    <div id="stage"><canvas id="view" tabindex="0" aria-label="文件邊框：拖動四個角對齊文件邊緣"></canvas><canvas id="loupe" aria-hidden="true"></canvas>
+      <div id="empty" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.4-2h5.8l1.4 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.5"/></svg><p>拍一張文件，或從相簿選一張相片</p><button id="pick2" class="pri" type="button">拍照／選相片</button></div>
+    </div>
+    <p class="small" id="howto">拖動四個藍色圓點對齊文件的角，拖動框內可整個移動。</p>
     <div class="row">
       <button id="undo" type="button" disabled>復原</button>
       <button id="auto" type="button">自動偵測</button>
@@ -108,6 +114,9 @@ button:focus-visible,#view:focus-visible{outline:2px solid var(--acc);outline-of
       <button id="back" type="button">← 調整邊框</button>
       <button id="rot" type="button">旋轉 90°</button>
       <button id="copy" type="button">複製</button>
+    </div>
+    <div class="row">
+      <button id="restart" type="button">重新開始</button>
       <button id="save" class="pri push" type="button" hidden>儲存圖片</button>
     </div>
     <p class="small"><span id="tip">iPhone：長按上面的圖片，選「加入照片」就能存到相簿。</span>證件卡比例為 85.6 × 54 mm（身分證、健保卡、信用卡）。</p>
@@ -535,7 +544,22 @@ function sampleScene() {
 }
 
 /* ---------- editor ---------- */
+function setEmpty(on) {
+  $('empty').hidden = !on; $('howto').hidden = on;
+  for (const id of ['auto', 'full', 'go', 'rot', 'copy', 'save']) $(id).disabled = on;
+}
+/* drop the current photo and result without saving, back to the start screen */
+function restart() {
+  clearTimeout(tq); job++; quiet(); loupe(-1);
+  for (const c of [S.work, S.disp, S.canvas]) if (c) c.width = c.height = 0;
+  Object.assign(S, { work: null, disp: null, canvas: null, data: null, q: null, blob: null, undo: [], rot: 0, drag: null, act: -1 });
+  if (S.url) URL.revokeObjectURL(S.url); S.url = null;
+  $('res').removeAttribute('src'); $('dims').textContent = '\u00a0';
+  $('note').hidden = true; $('undo').disabled = true;
+  setEmpty(true); app.dataset.view = 'edit'; paint(); window.scrollTo(0, 0);
+}
 function setImage(src, sw, sh, sample) {
+  setEmpty(false);
   const k = Math.min(1, 3000 / Math.max(sw, sh)), W = Math.max(1, Math.round(sw * k)), H = Math.max(1, Math.round(sh * k));
   let work;
   if (k < 1) work = shrink(src, sw, sh, W, H);
@@ -552,6 +576,7 @@ function setImage(src, sw, sh, sample) {
 const inset = f => [{ x: S.W * f, y: S.H * f }, { x: S.W * (1 - f), y: S.H * f }, { x: S.W * (1 - f), y: S.H * (1 - f) }, { x: S.W * f, y: S.H * (1 - f) }];
 function pushUndo(q = S.q) { S.undo.push(q.map(p => ({ ...p }))); if (S.undo.length > 60) S.undo.shift(); $('undo').disabled = false; }
 function autoDetect(u) {
+  if (!S.work) return;
   if (u) pushUndo();
   let q = null;
   try { q = detect(S.work); } catch (e) { q = null; }
@@ -571,9 +596,12 @@ function fit() {
 let raf = 0;
 function draw() { if (!raf) raf = requestAnimationFrame(paint); }
 function paint() {
-  raf = 0; if (!S.work || !view.clientWidth) return;
-  const dpr = view.width / view.clientWidth, x = view.getContext('2d'), g = geom();
-  x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, view.width, view.height); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  raf = 0; if (!view.clientWidth) return;
+  const x = view.getContext('2d');
+  x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, view.width, view.height);
+  if (!S.work) return;
+  const dpr = view.width / view.clientWidth, g = geom();
+  x.setTransform(dpr, 0, 0, dpr, 0, 0);
   x.imageSmoothingQuality = 'high'; x.drawImage(S.disp, g.ox, g.oy, S.W * g.s, S.H * g.s);
   const P = S.q.map(p => ({ x: g.ox + p.x * g.s, y: g.oy + p.y * g.s }));
   const path = () => { x.moveTo(P[0].x, P[0].y); for (let i = 1; i < 4; i++) x.lineTo(P[i].x, P[i].y); x.closePath(); };
@@ -703,6 +731,8 @@ function chips(id, key) {
 const syncR = chips('ratio', 'ratio'), syncF = chips('filter', 'filter');
 
 $('pick').addEventListener('click', () => $('file').click());
+$('pick2').addEventListener('click', () => $('file').click());
+$('restart').addEventListener('click', restart);
 async function openFile(f) {
   if (!f || !/^image\//.test(f.type || 'image/')) { say('請選擇圖片檔'); return; }
   say('讀取中…', 0);
@@ -721,7 +751,7 @@ stage.addEventListener('dragover', e => e.preventDefault());
 stage.addEventListener('drop', e => { e.preventDefault(); openFile(e.dataTransfer.files[0]); });
 $('undo').addEventListener('click', () => { const q = S.undo.pop(); if (q) { S.q = q; draw(); queue(); } $('undo').disabled = !S.undo.length; });
 $('auto').addEventListener('click', () => autoDetect(true));
-$('full').addEventListener('click', () => { pushUndo(); S.q = inset(0); draw(); queue(); });
+$('full').addEventListener('click', () => { if (!S.q) return; pushUndo(); S.q = inset(0); draw(); queue(); });
 $('go').addEventListener('click', () => { app.dataset.view = 'out'; queue(true); });
 $('back').addEventListener('click', () => { app.dataset.view = 'edit'; });
 $('rot').addEventListener('click', () => { S.rot = (S.rot + 1) % 4; queue(true); });
