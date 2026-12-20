@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>文件掃描</title>
-<meta name="claude:search" content="在手機瀏覽器裡使用的文件掃描工具：拍照或選一張相片，自動偵測文件或證件的四個角，可手動拖動角落微調，再用透視校正把文件拉正成標準長方形並裁掉背景。深藍色介面、亮藍色邊框把手與放大鏡，可選證件卡、A4、名片比例，以及增強、灰階、文件黑白效果。類似掃描 App 的梯形校正、文件裁切功能。">
-<meta name="theme-color" content="#0a1a33">
+<meta name="claude:search" content="在手機瀏覽器裡使用的文件掃描工具：拍照或選一張相片，自動偵測文件或證件的四個角，可手動拖動角落微調，再用透視校正把文件拉正成標準長方形並裁掉背景。黑白介面、白色邊框把手與放大鏡，可選證件卡、A4、名片比例，以及增強、灰階、文件黑白效果。類似掃描 App 的梯形校正、文件裁切功能。">
+<meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -17,8 +17,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300&family=Inter:wght@400;500;600&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#0a1a33;--deep:#06122a;--panel:#12284a;--line:#24467a;--ink:#fff;--mute:#b9cbe6;--acc:#4ea8ff;--soft:#2f6bc4;
-  --claude-color:#fff;--claude-background:#12284a;--claude-radius:12px;--claude-font-family:Inter,"PingFang TC",sans-serif}
+:root{color-scheme:dark;--bg:#000;--deep:#121212;--panel:#1c1c1c;--line:#3a3a3a;--ink:#fff;--mute:#a6a6a6;--acc:#fff;--soft:#fff;
+  --claude-color:#fff;--claude-background:#1c1c1c;--claude-radius:12px;--claude-font-family:Inter,"PingFang TC",sans-serif}
 *{box-sizing:border-box;min-width:0}
 html{height:100%}
 body{min-height:100%;margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;
@@ -41,12 +41,12 @@ button{font:500 16px/1 Inter,"PingFang TC",sans-serif;min-height:44px;padding:0 
 button:hover{border-color:var(--acc)}
 button:disabled{opacity:.4;cursor:default}
 button:focus-visible,#view:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.pri{background:var(--acc);border-color:var(--acc);color:#04142b;font-weight:600}
+.pri{background:var(--acc);border-color:var(--acc);color:#000;font-weight:600}
 .pri:hover{border-color:#fff}
 .out{border-color:var(--acc);color:var(--acc)}
 .lab{color:var(--mute);font-size:14px;min-width:3.2em}
 .chips button{min-height:40px;padding:0 14px;border-radius:999px;font-size:15px}
-.chips button[aria-pressed=true]{background:var(--soft);border-color:var(--soft);color:#fff}
+.chips button[aria-pressed=true]{background:var(--soft);border-color:var(--soft);color:#000}
 .small{margin:0;color:var(--mute);font-size:14px}
 #note{color:var(--acc)}
 #pick{display:inline-flex;align-items:center;gap:8px}
@@ -56,7 +56,7 @@ button:focus-visible,#view:focus-visible{outline:2px solid var(--acc);outline-of
 #empty svg{width:64px;height:64px;color:var(--acc)}
 #empty p{margin:0;font-size:17px}
 #file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-#msg{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#fff;color:#04142b;padding:10px 18px;border-radius:999px;font-size:15px;font-weight:500;box-shadow:0 10px 30px rgba(0,0,0,.4);max-width:calc(100% - 32px);text-align:center;opacity:0;transition:opacity .2s;pointer-events:none;z-index:5}
+#msg{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#fff;color:#000;padding:10px 18px;border-radius:999px;font-size:15px;font-weight:500;box-shadow:0 10px 30px rgba(0,0,0,.4);max-width:calc(100% - 32px);text-align:center;opacity:0;transition:opacity .2s;pointer-events:none;z-index:5}
 #msg.on{opacity:1}
 @media(min-width:860px){main{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}#go,#back{display:none}}
 @media(max-width:859px){main[data-view=edit] #outp,main[data-view=out] #edit{display:none}}
@@ -85,7 +85,7 @@ button:focus-visible,#view:focus-visible{outline:2px solid var(--acc);outline-of
     <div id="stage"><canvas id="view" tabindex="0" aria-label="文件邊框：拖動四個角對齊文件邊緣"></canvas><canvas id="loupe" aria-hidden="true"></canvas>
       <div id="empty" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.4-2h5.8l1.4 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.5"/></svg><p>拍一張文件，或從相簿選一張相片</p><button id="pick2" class="pri" type="button">拍照／選相片</button></div>
     </div>
-    <p class="small" id="howto">拖動四個藍色圓點對齊文件的角，拖動框內可整個移動。</p>
+    <p class="small" id="howto">拖動四個白色圓點對齊文件的角，拖動框內可整個移動。</p>
     <div class="row">
       <button id="undo" type="button" disabled>復原</button>
       <button id="auto" type="button">自動偵測</button>
@@ -131,7 +131,7 @@ const $ = id => document.getElementById(id);
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const c2d = c => c.getContext('2d', { willReadFrequently: true });
 const cl = (v, a, b) => v < a ? a : v > b ? b : v;
-const ACC = '#4ea8ff';
+const ACC = '#ffffff';
 const RATIOS = { auto: 0, card: 85.6 / 54, a4: 297 / 210, biz: 90 / 54 };
 const FILTERS = ['color', 'enh', 'gray', 'bw'];
 const S = { work: null, data: null, disp: null, W: 0, H: 0, q: null, undo: [], ratio: 'auto', filter: 'color', rot: 0, blob: null, url: null, canvas: null, drag: null, act: -1 };
@@ -606,18 +606,18 @@ function paint() {
   x.imageSmoothingQuality = 'high'; x.drawImage(S.disp, g.ox, g.oy, S.W * g.s, S.H * g.s);
   const P = S.q.map(p => ({ x: g.ox + p.x * g.s, y: g.oy + p.y * g.s }));
   const path = () => { x.moveTo(P[0].x, P[0].y); for (let i = 1; i < 4; i++) x.lineTo(P[i].x, P[i].y); x.closePath(); };
-  x.beginPath(); x.rect(g.ox, g.oy, S.W * g.s, S.H * g.s); path(); x.fillStyle = 'rgba(4,12,28,.6)'; x.fill('evenodd');
-  x.beginPath(); path(); x.lineWidth = 2; x.strokeStyle = ACC; x.lineJoin = 'round'; x.stroke();
+  x.beginPath(); x.rect(g.ox, g.oy, S.W * g.s, S.H * g.s); path(); x.fillStyle = 'rgba(0,0,0,.6)'; x.fill('evenodd');
+  x.beginPath(); path(); x.lineJoin = 'round'; x.lineWidth = 4; x.strokeStyle = 'rgba(0,0,0,.55)'; x.stroke(); x.lineWidth = 2; x.strokeStyle = ACC; x.stroke();
   P.forEach((p, i) => {
     x.beginPath(); x.arc(p.x, p.y, i === S.act ? 14 : 11, 0, 7);
-    x.fillStyle = i === S.act ? ACC : 'rgba(6,18,42,.72)'; x.fill(); x.lineWidth = 2.5; x.strokeStyle = ACC; x.stroke();
+    x.fillStyle = i === S.act ? ACC : 'rgba(0,0,0,.65)'; x.fill(); x.lineWidth = 2.5; x.strokeStyle = ACC; x.stroke();
   });
 }
 function loupe(i) {
   if (i < 0) { lp.style.display = 'none'; return; }
   const g = geom(), c = S.q[i], size = 132, dpr = lp.width / size, k = g.s * 3.2, half = size / 2 / k;
   const sx = c.x - half, sy = c.y - half, x = lp.getContext('2d');
-  x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = '#06122a'; x.fillRect(0, 0, size, size);
+  x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = '#121212'; x.fillRect(0, 0, size, size);
   const ax = Math.max(0, sx), ay = Math.max(0, sy), bx = Math.min(S.W, c.x + half), by = Math.min(S.H, c.y + half);
   if (bx > ax && by > ay) x.drawImage(S.work, ax, ay, bx - ax, by - ay, (ax - sx) * k, (ay - sy) * k, (bx - ax) * k, (by - ay) * k);
   x.beginPath(); S.q.forEach((p, j) => { const X = (p.x - sx) * k, Y = (p.y - sy) * k; j ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.closePath();
